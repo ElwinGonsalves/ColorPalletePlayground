@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Color Palette Playground</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --card-bg-light: #ffffff;
+      --card-shadow-light: 0 4px 20px rgba(0,0,0,0.08);
+      --card-bg-dark: #2a2a2a;
+      --card-shadow-dark: 0 4px 20px rgba(0,0,0,0.4);
+      --accent: #6366f1;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      gap: 2rem;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+    body.light { background: linear-gradient(135deg, #f0f4ff 0%, #e8ecf4 100%); color: #1e293b; }
+    body.dark { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #e2e8f0; }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      opacity: 0;
+      animation: fadeInDown 0.6s ease forwards;
+    }
+    .main-card {
+      background: var(--card-bg-light);
+      box-shadow: var(--card-shadow-light);
+      border-radius: 20px;
+      padding: 2rem;
+      max-width: 680px;
+      width: 100%;
+      opacity: 0;
+      animation: fadeInUp 0.6s ease 0.15s forwards;
+      transition: background 0.4s, box-shadow 0.4s;
+    }
+    body.dark .main-card {
+      background: var(--card-bg-dark);
+      box-shadow: var(--card-shadow-dark);
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      font-family: inherit;
+      font-weight: 600;
+      padding: 0.6rem 1.2rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+    }
+    button:active { transform: translateY(0); }
+    button.secondary {
+      background: transparent;
+      color: inherit;
+      border: 2px solid currentColor;
+      opacity: 0.8;
+    }
+    button.secondary:hover { opacity: 1; }
+
+    .palette {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+    .swatch {
+      flex: 1 1 110px;
+      max-width: 130px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+      animation: scaleIn 0.5s ease backwards;
+    }
+    .swatch:nth-child(1) { animation-delay: 0.2s; }
+    .swatch:nth-child(2) { animation-delay: 0.25s; }
+    .swatch:nth-child(3) { animation-delay: 0.3s; }
+    .swatch:nth-child(4) { animation-delay: 0.35s; }
+    .swatch:nth-child(5) { animation-delay: 0.4s; }
+    .swatch:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+    }
+    .swatch-box {
+      height: 90px;
+      border-radius: 14px;
+      margin-bottom: 0.6rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.4s ease, box-shadow 0.3s ease;
+    }
+    .swatch-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.1) 100%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .swatch:hover .swatch-box::after { opacity: 1; }
+    .lock {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 14px;
+      opacity: 0.9;
+      cursor: pointer;
+      user-select: none;
+      z-index: 2;
+      transition: transform 0.2s;
+    }
+    .lock:hover { transform: scale(1.2); }
+    .hex {
+      font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+
+    .export-area {
+      width: 100%;
+      max-width: 100%;
+      height: 90px;
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      border-radius: 12px;
+      display: none;
+      border: 2px dashed rgba(99, 102, 241, 0.4);
+      background: rgba(99, 102, 241, 0.05);
+      animation: fadeIn 0.3s ease;
+    }
+    .export-area.show { display: block; }
+
+    /* Sketch Section */
+    .sketch-card {
+      background: var(--card-bg-light);
+      box-shadow: var(--card-shadow-light);
+      border-radius: 20px;
+      padding: 2rem;
+      max-width: 680px;
+      width: 100%;
+      opacity: 0;
+      animation: fadeInUp 0.6s ease 0.3s forwards;
+      transition: background 0.4s, box-shadow 0.4s;
+    }
+    body.dark .sketch-card {
+      background: var(--card-bg-dark);
+      box-shadow: var(--card-shadow-dark);
+    }
+    .sketch-card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    .brush-picker {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .brush-color {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .brush-color:hover { transform: scale(1.15); }
+    .brush-color.active {
+      border-color: currentColor;
+      box-shadow: 0 0 0 2px var(--card-bg-light, #fff);
+    }
+    body.dark .brush-color.active { box-shadow: 0 0 0 2px var(--card-bg-dark); }
+    .sketch-toolbar {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .sketch-toolbar span {
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+    #sketchCanvas {
+      display: block;
+      width: 100%;
+      max-width: 620px;
+      height: 280px;
+      border-radius: 12px;
+      cursor: crosshair;
+      background: #f8fafc;
+      border: 2px solid rgba(0,0,0,0.08);
+      transition: border-color 0.2s;
+      touch-action: none;
+    }
+    body.dark #sketchCanvas {
+      background: #334155;
+      border-color: rgba(255,255,255,0.1);
+    }
+    #sketchCanvas:hover { border-color: var(--accent); }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translate(-50%, 20px);
+      padding: 0.65rem 1.25rem;
+      background: #1e293b;
+      color: #fff;
+      border-radius: 12px;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body class="light">
+  <h1>Color Palette Playground</h1>
+  <div class="main-card">
+    <div class="controls">
+      <button id="themeBtn" class="secondary">Dark Theme</button>
+      <button id="randomBtn">Randomize Palette</button>
+      <button id="exportBtn" class="secondary">Export Palette</button>
+    </div>
+    <div class="palette" id="palette"></div>
+    <textarea class="export-area" id="exportArea" readonly></textarea>
+  </div>
+
+  <div class="sketch-card">
+    <h2>Sketch & Test Your Palette</h2>
+    <p style="font-size: 0.9rem; opacity: 0.8; margin-bottom: 1rem;">Pick a color, then draw on the canvas to see how your palette works together.</p>
+    <div class="brush-picker" id="brushPicker"></div>
+    <div class="sketch-toolbar">
+      <span id="brushLabel">Brush:</span>
+      <button id="clearSketch" class="secondary" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">Clear Canvas</button>
+    </div>
+    <canvas id="sketchCanvas" width="620" height="280"></canvas>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    let colors = [];
+    const PALETTE_SIZE = 5;
+    let brushIndex = 0;
+    let isDrawing = false;
+    let lastDrawPos = null;
+
+    function generateRandomColor() {
+      return '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+    }
+
+    function initPalette() {
+      colors = [];
+      for (let i = 0; i < PALETTE_SIZE; i++) colors.push({ hex: generateRandomColor(), locked: false });
+      brushIndex = 0;
+      updatePalette();
+      updateBrushPicker();
+    }
+
+    function updatePalette(newColors) {
+      if (newColors) {
+        for (let i = 0; i < PALETTE_SIZE; i++)
+          if (!colors[i].locked) colors[i].hex = newColors[i] ?? colors[i].hex;
+      }
+      const container = document.getElementById('palette');
+      container.innerHTML = '';
+      colors.forEach((c, i) => {
+        const swatch = document.createElement('div');
+        swatch.className = 'swatch';
+        swatch.innerHTML = `<div class="swatch-box" style="background:${c.hex}"><span class="lock">${c.locked ? '🔒' : '🔓'}</span></div><div class="hex">${c.hex}</div>`;
+        swatch.addEventListener('click', (e) => {
+          if (e.target.classList.contains('lock')) { c.locked = !c.locked; updatePalette(); return; }
+          copyToClipboard(c.hex);
+        });
+        container.appendChild(swatch);
+      });
+      updateBrushPicker();
+    }
+
+    function updateBrushPicker() {
+      const picker = document.getElementById('brushPicker');
+      picker.innerHTML = '';
+      brushIndex = Math.min(brushIndex, colors.length - 1);
+      colors.forEach((c, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'brush-color' + (i === brushIndex ? ' active' : '');
+        btn.style.background = c.hex;
+        btn.style.color = c.hex;
+        btn.setAttribute('aria-label', `Use ${c.hex} as brush`);
+        btn.addEventListener('click', () => {
+          brushIndex = i;
+          document.querySelectorAll('.brush-color').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('brushLabel').textContent = `Brush: ${c.hex}`;
+        });
+        picker.appendChild(btn);
+      });
+      if (colors.length) document.getElementById('brushLabel').textContent = `Brush: ${colors[brushIndex].hex}`;
+    }
+
+    function copyToClipboard(hex) {
+      navigator.clipboard.writeText(hex).then(() => {
+        const toast = document.getElementById('toast');
+        toast.textContent = 'Copied!';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 1000);
+      });
+    }
+
+    function setupSketchCanvas() {
+      const canvas = document.getElementById('sketchCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const clientX = e.clientX ?? e.touches?.[0]?.clientX;
+        const clientY = e.clientY ?? e.touches?.[0]?.clientY;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      }
+      function draw(p) {
+        ctx.strokeStyle = colors[brushIndex]?.hex || '#000';
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (lastDrawPos) {
+          ctx.beginPath();
+          ctx.moveTo(lastDrawPos.x, lastDrawPos.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = colors[brushIndex]?.hex || '#000';
+          ctx.fill();
+        }
+        lastDrawPos = p;
+      }
+      function onDown(e) {
+        e.preventDefault();
+        isDrawing = true;
+        lastDrawPos = null;
+        draw(getPos(e));
+      }
+      function onMove(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        draw(getPos(e));
+      }
+      function onUp() {
+        isDrawing = false;
+        lastDrawPos = null;
+      }
+      canvas.addEventListener('mousedown', onDown);
+      canvas.addEventListener('mousemove', onMove);
+      canvas.addEventListener('mouseup', onUp);
+      canvas.addEventListener('mouseleave', onUp);
+      canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onDown(e.touches[0]); });
+      canvas.addEventListener('touchmove', (e) => { e.preventDefault(); onMove(e.touches[0]); });
+      canvas.addEventListener('touchend', onUp);
+      ctx.fillStyle = document.body.classList.contains('dark') ? '#334155' : '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initPalette();
+      setupSketchCanvas();
+
+      document.getElementById('randomBtn').addEventListener('click', () => {
+        const newColors = Array.from({ length: PALETTE_SIZE }, () => generateRandomColor());
+        updatePalette(newColors);
+      });
+
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const area = document.getElementById('exportArea');
+        area.value = colors.map(c => c.hex).join('\n');
+        area.classList.toggle('show');
+        if (area.classList.contains('show')) area.select();
+      });
+
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        document.body.classList.toggle('light');
+        document.body.classList.toggle('dark');
+        document.getElementById('themeBtn').textContent = document.body.classList.contains('dark') ? 'Light Theme' : 'Dark Theme';
+      });
+
+      document.getElementById('clearSketch').addEventListener('click', () => {
+        const canvas = document.getElementById('sketchCanvas');
+        const ctx = canvas.getContext('2d');
+        const bg = document.body.classList.contains('dark') ? '#334155' : '#f8fafc';
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      });
+    });
+  </script>
+</body>
+</html>
